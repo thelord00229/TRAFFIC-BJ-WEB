@@ -1,44 +1,24 @@
-// Configuration API - MODIFIER L'IP LE JOUR J
-export const API_BASE = "http://localhost:5000";
+// TRAFFIQ BJ — Configuration Dashboard
+// ================================
+// MODIFIER : mettre l'IP du PC Linux
 
-// Coordonnées des carrefours à Cotonou
-export const CARREFOURS = {
-  c1: {
-    id: 1,
-    nom: "Carrefour Stèle",
-    lat: 6.3654,
-    lng: 2.4183,
-    reel: true,
-    description: "Intersection principale - Zone commerciale"
-  },
-  c2: {
-    id: 2,
-    nom: "Carrefour Étoile Rouge",
-    lat: 6.3589,
-    lng: 2.4256,
-    reel: true,
-    description: "Carrefour secondaire - Zone résidentielle"
-  },
-  // Carrefours simulés pour l'effet visuel
-  simules: [
-    { id: 3, nom: "Carrefour Akpakpa", lat: 6.3721, lng: 2.4102, reel: false },
-    { id: 4, nom: "Carrefour Ganhi", lat: 6.3523, lng: 2.4321, reel: false },
-    { id: 5, nom: "Carrefour Jéricho", lat: 6.3789, lng: 2.4056, reel: false },
-    { id: 6, nom: "Carrefour Missebo", lat: 6.3412, lng: 2.4456, reel: false },
-  ]
+export const API_BASE_URL = "http://192.168.43.50:5000";  // ← MODIFIER avec l'IP réelle
+
+export const API_ENDPOINTS = {
+  ETAT: `${API_BASE_URL}/api/etat`,
+  STATS: `${API_BASE_URL}/api/stats`,
+  SCENARIO: `${API_BASE_URL}/api/scenario`,
+  URGENCE: `${API_BASE_URL}/api/urgence`,
+  DEGRADE: `${API_BASE_URL}/api/degrade`,
 };
 
-// Couleurs des modes
-export const MODE_COLORS = {
-  matin: { bg: 'bg-blue-500', text: 'text-blue-600', border: 'border-blue-500', label: 'Matin calme' },
-  pointe: { bg: 'bg-orange-500', text: 'text-orange-600', border: 'border-orange-500', label: 'Heure de pointe' },
-  urgence: { bg: 'bg-red-600', text: 'text-red-600', border: 'border-red-600', label: 'URGENCE' },
-  nuit: { bg: 'bg-purple-600', text: 'text-purple-600', border: 'border-purple-600', label: 'Nuit' },
-};
+// Rafraîchissement des données (ms)
+export const POLL_INTERVAL = 2000;  // 2 secondes
 
-// Durées par phase (secondes) pour le compteur
-export const PHASE_DUREES = {
-  VERT: 30,
-  JAUNE: 3,
-  ROUGE: 2,
-};
+// Scénarios disponibles
+export const SCENARIOS = [
+  { id: "matin", label: "🌅 Matin Calme", color: "#3b82f6" },
+  { id: "pointe", label: "🌆 Heure de Pointe", color: "#f59e0b" },
+  { id: "nuit", label: "🌙 Nuit", color: "#6366f1" },
+  { id: "urgence", label: "🚨 Urgence", color: "#ef4444" },
+];
