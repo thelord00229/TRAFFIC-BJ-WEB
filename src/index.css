@@ -1,0 +1,83 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    font-family: 'Inter', sans-serif;
+    background-color: #f1f5f9;
+    color: #0f172a;
+    overflow-x: hidden;
+  }
+  
+  /* Scrollbar stylisée */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #e2e8f0;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #94a3b8;
+    border-radius: 3px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #64748b;
+  }
+}
+
+@layer components {
+  .traffic-card {
+    @apply bg-white rounded-xl shadow-sm border border-slate-200 p-4;
+  }
+  
+  .traffic-card-dark {
+    @apply bg-slate-800 rounded-xl shadow-lg border border-slate-700 p-4 text-white;
+  }
+  
+  .feu-cercle {
+    @apply w-12 h-12 rounded-full border-4 flex items-center justify-center font-bold text-sm transition-all duration-300;
+  }
+  
+  .feu-cercle.vert {
+    @apply bg-green-500 border-green-400 text-white animate-glow-green;
+  }
+  
+  .feu-cercle.rouge {
+    @apply bg-red-500 border-red-400 text-white animate-glow-red;
+  }
+  
+  .feu-cercle.jaune {
+    @apply bg-yellow-500 border-yellow-400 text-white animate-glow-yellow;
+  }
+  
+  .feu-cercle.eteint {
+    @apply bg-slate-700 border-slate-600 text-slate-400;
+  }
+  
+  .ligne-trafic {
+    stroke-dasharray: 10;
+    animation: dash 20s linear infinite;
+  }
+  
+  .marker-pulse {
+    animation: pulse-ring 2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+  }
+  
+  @keyframes pulse-ring {
+    0% { transform: scale(0.8); opacity: 1; }
+    100% { transform: scale(2); opacity: 0; }
+  }
+}
+
+/* Leaflet custom styles */
+.leaflet-container {
+  font-family: 'Inter', sans-serif;
+}
+.leaflet-popup-content-wrapper {
+  @apply rounded-xl shadow-lg;
+}
+.leaflet-popup-content {
+  @apply m-0 p-0;
+}
