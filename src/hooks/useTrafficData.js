@@ -1,115 +1,113 @@
-import { useState, useEffect, useCallback } from "react";
-import { API_ENDPOINTS, POLL_INTERVAL } from "../config";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { API_ENDPOINTS, POLL_INTERVAL } from "../config.js";
+
+const REQUEST_TIMEOUT_MS = 3000;
+
+async function fetchJson(url, options = {}) {
+  const controller = new AbortController();
+  const timeoutId = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
+  try {
+    const response = await fetch(url, {
+      ...options,
+      signal: controller.signal,
+      headers: {
+        "Content-Type": "application/json",
+        ...options.headers,
+      },
+    });
+
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`);
+    }
+
+    return await response.json();
+  } finally {
+    window.clearTimeout(timeoutId);
+  }
+}
 
 /**
- * Hook personnalisé pour récupérer les données de trafic en temps réel
- * depuis le serveur Python (PC Linux)
+ * Recupere l'etat global du serveur Flask toutes les 2 secondes.
+ * Expose loading, error et connected pour piloter l'interface.
  */
 export function useTrafficData() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [connected, setConnected] = useState(false);
+  const [urgenceLoading, setUrgenceLoading] = useState(false);
+  const [urgenceError, setUrgenceError] = useState(null);
+  const mountedRef = useRef(true);
 
-  const fetchData = useCallback(async () => {
+  const fetchTrafficData = useCallback(async () => {
     try {
-      const response = await fetch(API_ENDPOINTS.ETAT, {
-        method: "GET",
-        headers: { "Content-Type": "application/json" },
-      });
+      const nextData = await fetchJson(API_ENDPOINTS.ETAT);
 
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}`);
-      }
+      if (!mountedRef.current) return;
 
-      const json = await response.json();
-      setData(json);
+      setData(nextData);
       setConnected(true);
       setError(null);
     } catch (err) {
-      setError(err.message);
+      if (!mountedRef.current) return;
+
       setConnected(false);
+      setError(err.name === "AbortError" ? "Serveur indisponible" : err.message);
     } finally {
-      setLoading(false);
+      if (mountedRef.current) {
+        setLoading(false);
+      }
     }
   }, []);
+
+  const triggerUrgence = useCallback(
+    async (carrefourId, direction) => {
+      setUrgenceLoading(true);
+      setUrgenceError(null);
+
+      try {
+        await fetchJson(API_ENDPOINTS.URGENCE, {
+          method: "POST",
+          body: JSON.stringify({
+            carrefour_id: Number(carrefourId),
+            direction,
+          }),
+        });
+
+        await fetchTrafficData();
+        return true;
+      } catch (err) {
+        const message = err.name === "AbortError" ? "Serveur indisponible" : err.message;
+        setUrgenceError(message);
+        return false;
+      } finally {
+        setUrgenceLoading(false);
+      }
+    },
+    [fetchTrafficData],
+  );
 
   useEffect(() => {
-    // Premier appel immédiat
-    fetchData();
+    mountedRef.current = true;
+    fetchTrafficData();
 
-    // Polling périodique
-    const interval = setInterval(fetchData, POLL_INTERVAL);
+    const intervalId = window.setInterval(fetchTrafficData, POLL_INTERVAL);
 
-    return () => clearInterval(interval);
-  }, [fetchData]);
+    return () => {
+      mountedRef.current = false;
+      window.clearInterval(intervalId);
+    };
+  }, [fetchTrafficData]);
 
-  return { data, loading, error, connected, refetch: fetchData };
-}
-
-/**
- * Hook pour changer de scénario (depuis le dashboard)
- */
-export function useScenario() {
-  const [changing, setChanging] = useState(false);
-
-  const changeScenario = useCallback(async (scenarioName) => {
-    setChanging(true);
-    try {
-      const response = await fetch(API_ENDPOINTS.SCENARIO, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ scenario: scenarioName }),
-      });
-
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}`);
-      }
-
-      const result = await response.json();
-      return result.success;
-    } catch (err) {
-      console.error("Erreur changement scénario:", err);
-      return false;
-    } finally {
-      setChanging(false);
-    }
-  }, []);
-
-  return { changeScenario, changing };
-}
-
-/**
- * Hook pour déclencher une urgence
- */
-export function useUrgence() {
-  const [declenching, setDeclenching] = useState(false);
-
-  const declencherUrgence = useCallback(async (carrefourId, direction) => {
-    setDeclenching(true);
-    try {
-      const response = await fetch(API_ENDPOINTS.URGENCE, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          carrefour_id: carrefourId,
-          direction: direction,
-        }),
-      });
-
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}`);
-      }
-
-      const result = await response.json();
-      return result.success;
-    } catch (err) {
-      console.error("Erreur urgence:", err);
-      return false;
-    } finally {
-      setDeclenching(false);
-    }
-  }, []);
-
-  return { declencherUrgence, declenching };
+  return {
+    data,
+    loading,
+    error,
+    connected,
+    refetch: fetchTrafficData,
+    triggerUrgence,
+    urgenceLoading,
+    urgenceError,
+  };
 }

@@ -1,131 +1,187 @@
-import React, { useState } from 'react';
-import { usePolling, postData } from '../hooks/usePolling.js';
-import { MODE_COLORS } from '../config.js';
-import MapCotonou from '../components/MapCotonou.jsx';
-import SidebarLeft from '../components/SidebarLeft.jsx';
-import KpiPanel from '../components/KpiPanel.jsx';
-import LogPanel from '../components/LogPanel.jsx';
-import StatsPanel from '../components/StatsPanel.jsx';
-import TrafficLight from '../components/TrafficLight.jsx';
-import ScenarioButton from '../components/ScenarioButton.jsx';
-import ConnectionBadge from '../components/ConnectionBadge.jsx';
-import { Clock, AlertTriangle, RefreshCw } from 'lucide-react';
+import React, { useMemo, useState } from "react";
+import { AlertTriangle, Clock, RefreshCw, Siren } from "lucide-react";
+import { MODE_COLORS } from "../config.js";
+import { useTrafficData } from "../hooks/useTrafficData.js";
+import MapCotonou from "../components/MapCotonou.jsx";
+import SidebarLeft from "../components/SidebarLeft.jsx";
+import KpiPanel from "../components/KpiPanel.jsx";
+import LogPanel from "../components/LogPanel.jsx";
+import StatsPanel from "../components/StatsPanel.jsx";
+import TrafficLight from "../components/TrafficLight.jsx";
+import ConnectionBadge from "../components/ConnectionBadge.jsx";
+
+const DIRECTIONS = ["N", "S", "E", "O"];
 
 /**
- * Page Dashboard principal (PC2)
+ * Page Dashboard principal (PC Windows).
  */
 export default function DashboardPage() {
-  const [activeView, setActiveView] = useState('overview');
-  const [currentMode, setCurrentMode] = useState('matin');
-  const [logs, setLogs] = useState([
-    { timestamp: '14:30:00', message: 'Système démarré - Mode Matin activé', type: 'system', carrefour: 0 },
-    { timestamp: '14:30:05', message: 'Carrefour 1 : Feu Nord-Sud au Vert', type: 'info', carrefour: 1 },
-    { timestamp: '14:30:08', message: 'Carrefour 2 : Feu Est-Ouest au Rouge', type: 'info', carrefour: 2 },
-  ]);
+  const [activeView, setActiveView] = useState("overview");
+  const {
+    data,
+    loading,
+    error,
+    connected,
+    triggerUrgence,
+    urgenceLoading,
+    urgenceError,
+  } = useTrafficData();
 
-  // Polling des deux carrefours
-  const { data: dataC1, isOnline: onlineC1 } = usePolling('/api/dashboard?carrefour=1', 1500);
-  const { data: dataC2, isOnline: onlineC2 } = usePolling('/api/dashboard?carrefour=2', 1500);
-  
-  const isOnline = onlineC1 && onlineC2;
+  const dataC1 = data?.carrefours?.["1"] ?? null;
+  const dataC2 = data?.carrefours?.["2"] ?? null;
+  const stats = data?.stats ?? {};
+  const scenario = data?.scenario ?? "matin";
+  const scenarioConfig = MODE_COLORS[scenario] ?? MODE_COLORS.matin;
 
-  // Changer de scénario
-  const handleModeChange = async (mode) => {
-    try {
-      await postData('/api/force_mode', { mode });
-      setCurrentMode(mode);
-      setLogs(prev => [...prev, {
-        timestamp: new Date().toLocaleTimeString('fr-FR'),
-        message: `Mode changé : ${MODE_COLORS[mode].label}`,
-        type: 'system',
+  const logs = useMemo(() => {
+    const entries = [];
+
+    if (data?.timestamp) {
+      entries.push({
+        timestamp: new Date(data.timestamp * 1000).toLocaleTimeString("fr-FR"),
+        message: `Etat serveur recu - scenario ${scenario}`,
+        type: "system",
         carrefour: 0,
-      }]);
-    } catch (err) {
-      console.error('Erreur changement mode:', err);
+      });
     }
-  };
 
-  // Déduire l'état des 4 feux à partir de axe_actif + phase
+    [dataC1, dataC2].filter(Boolean).forEach((carrefour) => {
+      entries.push({
+        timestamp: new Date().toLocaleTimeString("fr-FR"),
+        message: `Carrefour ${carrefour.id} : axe ${carrefour.axe_actif ?? "-"} en phase ${carrefour.phase ?? "-"}`,
+        type: carrefour.urgence ? "urgence" : carrefour.mode_degrade ? "alerte" : "info",
+        carrefour: carrefour.id,
+      });
+    });
+
+    if (error) {
+      entries.push({
+        timestamp: new Date().toLocaleTimeString("fr-FR"),
+        message: `Connexion serveur perdue : ${error}`,
+        type: "alerte",
+        carrefour: 0,
+      });
+    }
+
+    if (urgenceError) {
+      entries.push({
+        timestamp: new Date().toLocaleTimeString("fr-FR"),
+        message: `Urgence non envoyee : ${urgenceError}`,
+        type: "alerte",
+        carrefour: 0,
+      });
+    }
+
+    return entries;
+  }, [data?.timestamp, dataC1, dataC2, error, scenario, urgenceError]);
+
   const getFeuEtat = (direction, axeActif, phase) => {
-    if (phase === 'CLIGNOTE') return 'JAUNE';
-    if (!axeActif || !phase) return 'ETEINT';
-    
+    if (phase === "CLIGNOTE") return "JAUNE";
+    if (!axeActif || !phase) return "ETEINT";
+
     const axes = {
-      'N': 'NS', 'S': 'NS',
-      'E': 'EO', 'O': 'EO'
+      N: "NS",
+      S: "NS",
+      E: "EO",
+      O: "EO",
     };
-    
-    if (axes[direction] === axeActif && phase === 'VERT') return 'VERT';
-    if (axes[direction] === axeActif && phase === 'JAUNE') return 'JAUNE';
-    return 'ROUGE';
+
+    if (axes[direction] === axeActif && phase === "VERT") return "VERT";
+    if (axes[direction] === axeActif && phase === "JAUNE") return "JAUNE";
+    return "ROUGE";
   };
 
-  // Rendu du détail d'un carrefour
-  const renderCarrefourDetail = (data, num) => {
-    if (!data) return (
-      <div className="traffic-card p-8 text-center text-slate-400">
-        <RefreshCw size={32} className="mx-auto mb-2 animate-spin" />
-        <p>Chargement des données...</p>
-      </div>
-    );
+  const renderCarrefourDetail = (carrefour, num) => {
+    if (loading && !carrefour) {
+      return (
+        <div className="traffic-card p-8 text-center text-slate-400">
+          <RefreshCw size={32} className="mx-auto mb-2 animate-spin" />
+          <p>Chargement des donnees serveur...</p>
+        </div>
+      );
+    }
 
-    const axe = data.axe_actif || 'NS';
-    const phase = data.phase || 'ROUGE';
+    if (!carrefour) {
+      return (
+        <div className="traffic-card p-8 text-center text-slate-400">
+          <AlertTriangle size={32} className="mx-auto mb-2 text-red-500" />
+          <p>Carrefour {num} indisponible</p>
+        </div>
+      );
+    }
+
+    const axe = carrefour.axe_actif || "NS";
+    const phase = carrefour.phase || "ROUGE";
 
     return (
       <div className="traffic-card">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-bold text-slate-800">Carrefour {num}</h2>
           <div className="flex items-center gap-2">
-            <span className={`px-2 py-1 rounded-full text-xs font-bold ${
-              phase === 'VERT' ? 'bg-green-100 text-green-700' :
-              phase === 'ROUGE' ? 'bg-red-100 text-red-700' :
-              'bg-yellow-100 text-yellow-700'
-            }`}>
+            <span
+              className={`px-2 py-1 rounded-full text-xs font-bold ${
+                phase === "VERT"
+                  ? "bg-green-100 text-green-700"
+                  : phase === "ROUGE"
+                    ? "bg-red-100 text-red-700"
+                    : "bg-yellow-100 text-yellow-700"
+              }`}
+            >
               {phase}
             </span>
-            {!onlineC1 && num === 1 && (
+            {carrefour.urgence && (
+              <span className="px-2 py-1 rounded-full text-xs bg-red-100 text-red-700 flex items-center gap-1">
+                <Siren size={12} /> Urgence
+              </span>
+            )}
+            {carrefour.mode_degrade && (
               <span className="px-2 py-1 rounded-full text-xs bg-orange-100 text-orange-700 flex items-center gap-1">
-                <AlertTriangle size={12} /> Déconnecté
+                <AlertTriangle size={12} /> Degrade
               </span>
             )}
           </div>
         </div>
 
         <div className="grid grid-cols-4 gap-3 mb-4">
-          <TrafficLight 
-            direction="N" 
-            etat={getFeuEtat('N', axe, phase)}
-            densite={data.densite?.N || 0}
-            alerte={data.alerte_police?.N || false}
-          />
-          <TrafficLight 
-            direction="S" 
-            etat={getFeuEtat('S', axe, phase)}
-            densite={data.densite?.S || 0}
-            alerte={data.alerte_police?.S || false}
-          />
-          <TrafficLight 
-            direction="E" 
-            etat={getFeuEtat('E', axe, phase)}
-            densite={data.densite?.E || 0}
-            alerte={data.alerte_police?.E || false}
-          />
-          <TrafficLight 
-            direction="O" 
-            etat={getFeuEtat('O', axe, phase)}
-            densite={data.densite?.O || 0}
-            alerte={data.alerte_police?.O || false}
-          />
+          {DIRECTIONS.map((direction) => (
+            <TrafficLight
+              key={direction}
+              direction={direction}
+              etat={getFeuEtat(direction, axe, phase)}
+              densite={carrefour.voies?.[direction]?.densite ?? 0}
+              attente={carrefour.voies?.[direction]?.attente ?? 0}
+              total={carrefour.voies?.[direction]?.total ?? 0}
+              alerte={carrefour.urgence}
+            />
+          ))}
+        </div>
+
+        <div className="grid grid-cols-4 gap-2 mb-4">
+          {DIRECTIONS.map((direction) => (
+            <button
+              key={direction}
+              onClick={() => triggerUrgence(num, direction)}
+              disabled={!connected || urgenceLoading}
+              className="flex items-center justify-center gap-1 rounded-lg bg-red-50 px-2 py-2 text-xs font-bold text-red-700 border border-red-100 hover:bg-red-100 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <Siren size={14} />
+              {direction}
+            </button>
+          ))}
         </div>
 
         <div className="flex items-center justify-between text-sm text-slate-500 bg-slate-50 rounded-lg p-3">
           <div className="flex items-center gap-2">
             <Clock size={16} />
-            <span>Axe actif: <strong className="text-slate-700">{axe}</strong></span>
+            <span>
+              Axe actif: <strong className="text-slate-700">{axe}</strong>
+            </span>
           </div>
           <div>
-            Mode: <strong className="text-slate-700 capitalize">{data.mode || '—'}</strong>
+            Temps restant:{" "}
+            <strong className="text-slate-700">
+              {Number(carrefour.temps_restant ?? 0).toFixed(1)}s
+            </strong>
           </div>
         </div>
       </div>
@@ -134,113 +190,108 @@ export default function DashboardPage() {
 
   return (
     <div className="h-screen flex bg-slate-100 overflow-hidden">
-      {/* Sidebar gauche */}
-      <SidebarLeft 
-        activeView={activeView} 
+      <SidebarLeft
+        activeView={activeView}
         onViewChange={setActiveView}
-        stats={{ voitures: 842, motos: 405, bus: 23, urgences: 2 }}
+        stats={{
+          voitures: stats.vehicules_total ?? 0,
+          motos: 0,
+          bus: 0,
+          urgences: stats.interventions_urgence ?? 0,
+        }}
       />
 
-      {/* Contenu principal */}
       <div className="flex-1 flex flex-col min-w-0">
-        {/* Header */}
         <header className="bg-white border-b border-slate-200 px-6 py-3 flex items-center justify-between">
           <div className="flex items-center gap-4">
             <h1 className="text-xl font-bold text-slate-800">Tableau de bord</h1>
-            <span className={`px-3 py-1 rounded-full text-xs font-bold ${MODE_COLORS[currentMode].bg} text-white`}>
-              {MODE_COLORS[currentMode].label}
+            <span className={`px-3 py-1 rounded-full text-xs font-bold ${scenarioConfig.bg} text-white`}>
+              Scenario: {scenarioConfig.label}
             </span>
           </div>
           <div className="flex items-center gap-4">
-            <ConnectionBadge isOnline={isOnline} />
+            <ConnectionBadge isOnline={connected} isLoading={loading} />
             <div className="text-sm text-slate-500 font-mono">
-              {new Date().toLocaleTimeString('fr-FR')}
+              {data?.timestamp
+                ? new Date(data.timestamp * 1000).toLocaleTimeString("fr-FR")
+                : new Date().toLocaleTimeString("fr-FR")}
             </div>
           </div>
         </header>
 
-        {/* Bannière hors ligne */}
-        {!isOnline && (
+        {!connected && (
           <div className="bg-red-50 border-b border-red-200 px-6 py-2 flex items-center gap-2 text-red-700 text-sm">
             <AlertTriangle size={16} />
             <span className="font-semibold">CONNEXION SERVEUR PERDUE</span>
-            <span className="text-red-500">— Mode dégradé actif sur les carrefours (jaune clignotant)</span>
+            {error && <span className="text-red-500">- {error}</span>}
           </div>
         )}
 
-        {/* Zone principale */}
+        {data?.mode_degrade && (
+          <div className="bg-orange-50 border-b border-orange-200 px-6 py-2 flex items-center gap-2 text-orange-700 text-sm">
+            <AlertTriangle size={16} />
+            <span className="font-semibold">MODE DEGRADE GLOBAL ACTIF</span>
+          </div>
+        )}
+
         <div className="flex-1 flex overflow-hidden">
-          {/* Centre : Carte ou détail */}
           <div className="flex-1 p-4 overflow-auto">
-            {activeView === 'overview' ? (
+            {activeView === "overview" ? (
               <div className="h-full flex flex-col gap-4">
-                <MapCotonou 
-                  dataC1={dataC1} 
+                <MapCotonou
+                  dataC1={dataC1}
                   dataC2={dataC2}
-                  onCarrefourClick={(c) => setActiveView(c.id === 1 ? 'c1' : 'c2')}
+                  onCarrefourClick={(c) => setActiveView(c.id === 1 ? "c1" : "c2")}
                 />
                 <div className="grid grid-cols-2 gap-4">
                   {renderCarrefourDetail(dataC1, 1)}
                   {renderCarrefourDetail(dataC2, 2)}
                 </div>
               </div>
-            ) : activeView === 'c1' ? (
+            ) : activeView === "c1" ? (
               <div className="space-y-4">
-                <button 
-                  onClick={() => setActiveView('overview')}
+                <button
+                  onClick={() => setActiveView("overview")}
                   className="text-sm text-blue-600 hover:underline"
                 >
-                  ← Retour à la vue d'ensemble
+                  Retour a la vue d'ensemble
                 </button>
                 {renderCarrefourDetail(dataC1, 1)}
-                <StatsPanel dataC1={dataC1} dataC2={null} />
+                <StatsPanel dataC1={dataC1} dataC2={null} stats={stats} />
               </div>
-            ) : activeView === 'c2' ? (
+            ) : activeView === "c2" ? (
               <div className="space-y-4">
-                <button 
-                  onClick={() => setActiveView('overview')}
+                <button
+                  onClick={() => setActiveView("overview")}
                   className="text-sm text-blue-600 hover:underline"
                 >
-                  ← Retour à la vue d'ensemble
+                  Retour a la vue d'ensemble
                 </button>
                 {renderCarrefourDetail(dataC2, 2)}
-                <StatsPanel dataC1={null} dataC2={dataC2} />
+                <StatsPanel dataC1={null} dataC2={dataC2} stats={stats} />
               </div>
             ) : (
-              <StatsPanel dataC1={dataC1} dataC2={dataC2} />
+              <StatsPanel dataC1={dataC1} dataC2={dataC2} stats={stats} />
             )}
           </div>
 
-          {/* Panneau droit */}
           <div className="w-80 bg-white border-l border-slate-200 p-4 overflow-y-auto space-y-4">
-            <KpiPanel dataC1={dataC1} dataC2={dataC2} mode={currentMode} />
+            <KpiPanel dataC1={dataC1} dataC2={dataC2} stats={stats} />
             <LogPanel logs={logs.slice(-20)} />
           </div>
         </div>
 
-        {/* Barre de contrôle en bas */}
         <div className="bg-white border-t border-slate-200 px-6 py-3 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <span className="text-sm font-semibold text-slate-600">Scénario:</span>
-            {Object.entries(MODE_COLORS).map(([mode, config]) => (
-              <ScenarioButton
-                key={mode}
-                mode={mode}
-                label={config.label}
-                isActive={currentMode === mode}
-                onClick={() => handleModeChange(mode)}
-                disabled={!isOnline}
-              />
-            ))}
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => handleModeChange('matin')}
-              className="px-4 py-2 rounded-lg bg-slate-100 text-slate-600 text-sm font-medium hover:bg-slate-200"
-            >
-              Reset
-            </button>
-          </div>
+          <span className="text-sm text-slate-600">
+            Changement de scenario disponible sur la telecommande serveur:{" "}
+            <strong>http://10.211.171.243:5000/telecommande</strong>
+          </span>
+          <button
+            onClick={() => window.location.reload()}
+            className="px-4 py-2 rounded-lg bg-slate-100 text-slate-600 text-sm font-medium hover:bg-slate-200"
+          >
+            Recharger
+          </button>
         </div>
       </div>
     </div>

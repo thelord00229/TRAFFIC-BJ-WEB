@@ -1,24 +1,56 @@
-// TRAFFIQ BJ — Configuration Dashboard
-// ================================
-// MODIFIER : mettre l'IP du PC Linux
+// TRAFFIQ BJ - Configuration Dashboard
 
-export const API_BASE_URL = "http://192.168.43.50:5000";  // ← MODIFIER avec l'IP réelle
+export const API_BASE_URL = "http://10.211.171.243:5000";
+export const API_BASE = API_BASE_URL;
 
 export const API_ENDPOINTS = {
   ETAT: `${API_BASE_URL}/api/etat`,
-  STATS: `${API_BASE_URL}/api/stats`,
-  SCENARIO: `${API_BASE_URL}/api/scenario`,
   URGENCE: `${API_BASE_URL}/api/urgence`,
-  DEGRADE: `${API_BASE_URL}/api/degrade`,
 };
 
-// Rafraîchissement des données (ms)
-export const POLL_INTERVAL = 2000;  // 2 secondes
+export const VIDEO_STREAM_URL = (carrefourId, direction) =>
+  `${API_BASE_URL}/video/stream/${carrefourId}/${direction}`;
 
-// Scénarios disponibles
-export const SCENARIOS = [
-  { id: "matin", label: "🌅 Matin Calme", color: "#3b82f6" },
-  { id: "pointe", label: "🌆 Heure de Pointe", color: "#f59e0b" },
-  { id: "nuit", label: "🌙 Nuit", color: "#6366f1" },
-  { id: "urgence", label: "🚨 Urgence", color: "#ef4444" },
-];
+export const POLL_INTERVAL = 2000;
+
+export const MODE_COLORS = {
+  matin: {
+    label: "Matin",
+    bg: "bg-blue-600",
+    text: "text-blue-600",
+    border: "ring-blue-500",
+  },
+  pointe: {
+    label: "Heure de pointe",
+    bg: "bg-orange-600",
+    text: "text-orange-600",
+    border: "ring-orange-500",
+  },
+  nuit: {
+    label: "Nuit",
+    bg: "bg-indigo-600",
+    text: "text-indigo-600",
+    border: "ring-indigo-500",
+  },
+  urgence: {
+    label: "Urgence",
+    bg: "bg-red-600",
+    text: "text-red-600",
+    border: "ring-red-500",
+  },
+};
+
+export const CARREFOURS = {
+  c1: {
+    id: 1,
+    nom: "Carrefour 1",
+    lat: 6.3654,
+    lng: 2.4183,
+  },
+  c2: {
+    id: 2,
+    nom: "Carrefour 2",
+    lat: 6.3617,
+    lng: 2.4246,
+  },
+};
