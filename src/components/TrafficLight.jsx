@@ -3,6 +3,7 @@ import React from "react";
 export default function TrafficLight({
   direction,
   etat,
+  tempsRestant = 0,
   densite = 0,
   attente = 0,
   total = 0,
@@ -37,6 +38,10 @@ export default function TrafficLight({
       </span>
 
       <div className={`feu-cercle ${getEtatClass()}`}>{etat !== "ETEINT" && <span>o</span>}</div>
+
+      <div className="text-sm font-bold text-slate-700 tabular-nums">
+        {Math.max(0, Math.round(Number(tempsRestant ?? 0)))}s
+      </div>
 
       <div className="w-full mt-1">
         <div className="flex justify-between text-xs text-slate-400 mb-1">

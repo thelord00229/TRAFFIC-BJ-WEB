@@ -11,7 +11,7 @@ export const API_ENDPOINTS = {
 export const VIDEO_STREAM_URL = (carrefourId, direction) =>
   `${API_BASE_URL}/video/stream/${carrefourId}/${direction}`;
 
-export const POLL_INTERVAL = 2000;
+export const POLL_INTERVAL = 1000;
 
 export const MODE_COLORS = {
   matin: {

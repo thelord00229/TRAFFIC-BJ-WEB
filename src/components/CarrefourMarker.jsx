@@ -1,6 +1,14 @@
 import React from "react";
 import { CircleMarker, Marker, Popup } from "react-leaflet";
 import L from "leaflet";
+import {
+  DIRECTIONS,
+  formatSeconds,
+  getDirectionalLight,
+  getMarkerPhase,
+  getPhaseTextClass,
+  getUrgenceLabel,
+} from "../utils/trafficLights.js";
 
 function createFeuIcon(etat) {
   const colors = {
@@ -34,7 +42,8 @@ function createFeuIcon(etat) {
 
 export default function CarrefourMarker({ carrefour, data, onClick }) {
   const { nom, lat, lng } = carrefour;
-  const etat = data?.phase === "CLIGNOTE" ? "CLIGNOTE" : data?.phase || "ETEINT";
+  const etat = data ? getMarkerPhase(data) : "ETEINT";
+  const urgenceLabel = getUrgenceLabel(data);
   const totalVehicules = Object.values(data?.voies || {}).reduce(
     (total, voie) => total + (voie.densite || 0),
     0,
@@ -59,44 +68,36 @@ export default function CarrefourMarker({ carrefour, data, onClick }) {
             {data ? (
               <div className="space-y-2">
                 <div className="flex justify-between text-sm">
-                  <span className="text-slate-500">Axe actif:</span>
-                  <span className="font-semibold">{data.axe_actif || "-"}</span>
+                  <span className="text-slate-500">Source:</span>
+                  <span className="font-semibold">{data.feux ? "Feux detailles" : "Fallback axe"}</span>
                 </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-slate-500">Phase:</span>
-                  <span
-                    className={`font-bold ${
-                      data.phase === "VERT"
-                        ? "text-green-600"
-                        : data.phase === "ROUGE"
-                          ? "text-red-600"
-                          : data.phase === "JAUNE"
-                            ? "text-yellow-600"
-                            : "text-slate-400"
-                    }`}
-                  >
-                    {data.phase || "-"}
-                  </span>
-                </div>
+                {urgenceLabel && (
+                  <div className="flex justify-between text-sm">
+                    <span className="text-slate-500">Urgence:</span>
+                    <span className="font-bold text-red-600">{urgenceLabel}</span>
+                  </div>
+                )}
                 <div className="flex justify-between text-sm">
                   <span className="text-slate-500">Densite totale:</span>
                   <span className="font-bold text-slate-800">{totalVehicules}</span>
                 </div>
                 <div className="mt-3 pt-3 border-t border-slate-200">
                   <div className="grid grid-cols-2 gap-2 text-center">
-                    {["N", "S", "E", "O"].map((direction) => (
-                      <div
-                        key={direction}
-                        className={`p-2 rounded ${
-                          data.phase === "VERT" && data.axe_actif?.includes(direction)
-                            ? "bg-green-100 text-green-700"
-                            : "bg-slate-100 text-slate-500"
-                        }`}
-                      >
-                        <div className="text-xs">{direction}</div>
-                        <div className="font-bold">{data.voies?.[direction]?.densite || 0}</div>
-                      </div>
-                    ))}
+                    {DIRECTIONS.map((direction) => {
+                      const feu = getDirectionalLight(data, direction);
+
+                      return (
+                        <div key={direction} className="p-2 rounded bg-slate-100 text-slate-600">
+                          <div className="text-xs">{direction}</div>
+                          <div className={`font-bold ${getPhaseTextClass(feu.phase)}`}>
+                            {feu.phase} {formatSeconds(feu.temps_restant)}
+                          </div>
+                          <div className="text-xs text-slate-500">
+                            {data.voies?.[direction]?.densite || 0} veh.
+                          </div>
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
               </div>

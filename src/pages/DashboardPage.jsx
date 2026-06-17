@@ -9,8 +9,14 @@ import LogPanel from "../components/LogPanel.jsx";
 import StatsPanel from "../components/StatsPanel.jsx";
 import TrafficLight from "../components/TrafficLight.jsx";
 import ConnectionBadge from "../components/ConnectionBadge.jsx";
-
-const DIRECTIONS = ["N", "S", "E", "O"];
+import {
+  DIRECTIONS,
+  formatSeconds,
+  getDirectionalLight,
+  getPhaseBadgeClass,
+  getPhaseTextClass,
+  getUrgenceLabel,
+} from "../utils/trafficLights.js";
 
 /**
  * Page Dashboard principal (PC Windows).
@@ -46,9 +52,14 @@ export default function DashboardPage() {
     }
 
     [dataC1, dataC2].filter(Boolean).forEach((carrefour) => {
+      const lightSummary = DIRECTIONS.map((direction) => {
+        const feu = getDirectionalLight(carrefour, direction);
+        return `${direction}:${feu.phase} ${formatSeconds(feu.temps_restant)}`;
+      }).join(" ");
+
       entries.push({
         timestamp: new Date().toLocaleTimeString("fr-FR"),
-        message: `Carrefour ${carrefour.id} : axe ${carrefour.axe_actif ?? "-"} en phase ${carrefour.phase ?? "-"}`,
+        message: `Carrefour ${carrefour.id} : ${lightSummary}`,
         type: carrefour.urgence ? "urgence" : carrefour.mode_degrade ? "alerte" : "info",
         carrefour: carrefour.id,
       });
@@ -75,22 +86,6 @@ export default function DashboardPage() {
     return entries;
   }, [data?.timestamp, dataC1, dataC2, error, scenario, urgenceError]);
 
-  const getFeuEtat = (direction, axeActif, phase) => {
-    if (phase === "CLIGNOTE") return "JAUNE";
-    if (!axeActif || !phase) return "ETEINT";
-
-    const axes = {
-      N: "NS",
-      S: "NS",
-      E: "EO",
-      O: "EO",
-    };
-
-    if (axes[direction] === axeActif && phase === "VERT") return "VERT";
-    if (axes[direction] === axeActif && phase === "JAUNE") return "JAUNE";
-    return "ROUGE";
-  };
-
   const renderCarrefourDetail = (carrefour, num) => {
     if (loading && !carrefour) {
       return (
@@ -110,28 +105,22 @@ export default function DashboardPage() {
       );
     }
 
-    const axe = carrefour.axe_actif || "NS";
-    const phase = carrefour.phase || "ROUGE";
+    const lights = Object.fromEntries(
+      DIRECTIONS.map((direction) => [direction, getDirectionalLight(carrefour, direction)]),
+    );
+    const urgenceLabel = getUrgenceLabel(carrefour);
 
     return (
       <div className="traffic-card">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-bold text-slate-800">Carrefour {num}</h2>
           <div className="flex items-center gap-2">
-            <span
-              className={`px-2 py-1 rounded-full text-xs font-bold ${
-                phase === "VERT"
-                  ? "bg-green-100 text-green-700"
-                  : phase === "ROUGE"
-                    ? "bg-red-100 text-red-700"
-                    : "bg-yellow-100 text-yellow-700"
-              }`}
-            >
-              {phase}
+            <span className="px-2 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600">
+              Feux detailles
             </span>
-            {carrefour.urgence && (
+            {urgenceLabel && (
               <span className="px-2 py-1 rounded-full text-xs bg-red-100 text-red-700 flex items-center gap-1">
-                <Siren size={12} /> Urgence
+                <Siren size={12} /> {urgenceLabel}
               </span>
             )}
             {carrefour.mode_degrade && (
@@ -147,7 +136,8 @@ export default function DashboardPage() {
             <TrafficLight
               key={direction}
               direction={direction}
-              etat={getFeuEtat(direction, axe, phase)}
+              etat={lights[direction].phase}
+              tempsRestant={lights[direction].temps_restant}
               densite={carrefour.voies?.[direction]?.densite ?? 0}
               attente={carrefour.voies?.[direction]?.attente ?? 0}
               total={carrefour.voies?.[direction]?.total ?? 0}
@@ -170,18 +160,29 @@ export default function DashboardPage() {
           ))}
         </div>
 
-        <div className="flex items-center justify-between text-sm text-slate-500 bg-slate-50 rounded-lg p-3">
+        <div className="grid grid-cols-4 gap-2 text-sm text-slate-500 bg-slate-50 rounded-lg p-3">
+          {DIRECTIONS.map((direction) => (
+            <div key={direction} className="flex items-center justify-between gap-2">
+              <span className="font-semibold text-slate-600">{direction}</span>
+              <span className={`font-bold ${getPhaseTextClass(lights[direction].phase)}`}>
+                {lights[direction].phase}
+              </span>
+              <span className={`px-2 py-0.5 rounded-full text-xs font-bold tabular-nums ${getPhaseBadgeClass(lights[direction].phase)}`}>
+                {formatSeconds(lights[direction].temps_restant)}
+              </span>
+            </div>
+          ))}
+        </div>
+
+        <div className="mt-3 flex items-center justify-between text-sm text-slate-500 bg-slate-50 rounded-lg p-3">
           <div className="flex items-center gap-2">
             <Clock size={16} />
             <span>
-              Axe actif: <strong className="text-slate-700">{axe}</strong>
+              Source: <strong className="text-slate-700">{carrefour.feux ? "feux par direction" : "fallback axe actif"}</strong>
             </span>
           </div>
           <div>
-            Temps restant:{" "}
-            <strong className="text-slate-700">
-              {Number(carrefour.temps_restant ?? 0).toFixed(1)}s
-            </strong>
+            Axe serveur: <strong className="text-slate-700">{carrefour.axe_actif || "-"}</strong>
           </div>
         </div>
       </div>
