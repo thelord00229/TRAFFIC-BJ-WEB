@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { AlertTriangle, Clock, RefreshCw, Siren } from "lucide-react";
-import { MODE_COLORS } from "../config.js";
+import { API_BASE_URL, MODE_COLORS } from "../config.js";
 import { useTrafficData } from "../hooks/useTrafficData.js";
 import MapCotonou from "../components/MapCotonou.jsx";
 import SidebarLeft from "../components/SidebarLeft.jsx";
@@ -285,7 +285,7 @@ export default function DashboardPage() {
         <div className="bg-white border-t border-slate-200 px-6 py-3 flex items-center justify-between">
           <span className="text-sm text-slate-600">
             Changement de scenario disponible sur la telecommande serveur:{" "}
-            <strong>http://10.211.171.243:5000/telecommande</strong>
+            <strong>{API_BASE_URL}/telecommande</strong>
           </span>
           <button
             onClick={() => window.location.reload()}

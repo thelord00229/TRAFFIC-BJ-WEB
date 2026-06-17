@@ -1,13 +1,43 @@
-# TRAFFIC BJ — Interfaces Web
+# TRAFFIQ BJ - Interfaces Web
 
-Dashboard de supervision et contrôle mobile pour le système de gestion intelligente du trafic urbain au Bénin.
+Dashboard de supervision et controle mobile pour le systeme de gestion intelligente du trafic urbain.
 
-## Structure
+## Routes
 
-- `/dashboard` — Vue desktop (PC2, supervision)
-- `/mobile` — Vue mobile (téléphone, contrôle scénarios)
+- `/dashboard` - supervision desktop
+- `/mobile` - telecommande mobile
 
 ## Installation
 
 ```bash
 npm install
+cp .env.example .env.local
+npm run dev
+```
+
+Sur Windows PowerShell, si `npm` est bloque par la policy d'execution:
+
+```bash
+npm.cmd install
+npm.cmd run dev
+```
+
+## Configuration API
+
+Le front lit l'URL du serveur Flask depuis:
+
+```bash
+VITE_API_BASE_URL=http://10.211.171.243:5000
+```
+
+Copiez `.env.example` vers `.env.local`, puis adaptez l'IP selon la machine qui heberge le serveur TRAFFIQ BJ.
+
+## Mode local avec mock
+
+Pour lancer un clone sans serveur Flask reel:
+
+```bash
+npm run start
+```
+
+Ce script lance le mock local sur `http://localhost:5000` et Vite sur `http://localhost:5173`.
