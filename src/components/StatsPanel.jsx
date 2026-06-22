@@ -39,7 +39,7 @@ export default function StatsPanel({ dataC1, dataC2, stats = {} }) {
 
       <div className="traffic-card">
         <h4 className="text-xs font-semibold text-slate-500 mb-3">Statistiques serveur</h4>
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
           <Stat label="Vehicules" value={stats.vehicules_total ?? 0} />
           <Stat label="Cycles" value={stats.cycles_completes ?? 0} />
           <Stat label="Urgences" value={stats.interventions_urgence ?? 0} />

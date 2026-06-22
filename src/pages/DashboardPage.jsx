@@ -112,9 +112,9 @@ export default function DashboardPage() {
 
     return (
       <div className="traffic-card">
-        <div className="flex items-center justify-between mb-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-4">
           <h2 className="text-lg font-bold text-slate-800">Carrefour {num}</h2>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <span className="px-2 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600">
               Feux detailles
             </span>
@@ -131,7 +131,7 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        <div className="grid grid-cols-4 gap-3 mb-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 mb-4">
           {DIRECTIONS.map((direction) => (
             <TrafficLight
               key={direction}
@@ -146,7 +146,7 @@ export default function DashboardPage() {
           ))}
         </div>
 
-        <div className="grid grid-cols-4 gap-2 mb-4">
+        <div className="grid grid-cols-2 xl:grid-cols-4 gap-2 mb-4">
           {DIRECTIONS.map((direction) => (
             <button
               key={direction}
@@ -160,9 +160,9 @@ export default function DashboardPage() {
           ))}
         </div>
 
-        <div className="grid grid-cols-4 gap-2 text-sm text-slate-500 bg-slate-50 rounded-lg p-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-4 gap-2 text-sm text-slate-500 bg-slate-50 rounded-lg p-3">
           {DIRECTIONS.map((direction) => (
-            <div key={direction} className="flex items-center justify-between gap-2">
+            <div key={direction} className="flex items-center justify-between gap-2 min-w-0">
               <span className="font-semibold text-slate-600">{direction}</span>
               <span className={`font-bold ${getPhaseTextClass(lights[direction].phase)}`}>
                 {lights[direction].phase}
@@ -174,7 +174,7 @@ export default function DashboardPage() {
           ))}
         </div>
 
-        <div className="mt-3 flex items-center justify-between text-sm text-slate-500 bg-slate-50 rounded-lg p-3">
+        <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between text-sm text-slate-500 bg-slate-50 rounded-lg p-3">
           <div className="flex items-center gap-2">
             <Clock size={16} />
             <span>
@@ -190,27 +190,21 @@ export default function DashboardPage() {
   };
 
   return (
-    <div className="h-screen flex bg-slate-100 overflow-hidden">
+    <div className="min-h-screen lg:h-screen flex flex-col lg:flex-row bg-slate-100 lg:overflow-hidden">
       <SidebarLeft
         activeView={activeView}
         onViewChange={setActiveView}
-        stats={{
-          voitures: stats.vehicules_total ?? 0,
-          motos: 0,
-          bus: 0,
-          urgences: stats.interventions_urgence ?? 0,
-        }}
       />
 
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="bg-white border-b border-slate-200 px-6 py-3 flex items-center justify-between">
-          <div className="flex items-center gap-4">
+        <header className="bg-white border-b border-slate-200 px-4 sm:px-6 py-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-wrap items-center gap-3 sm:gap-4">
             <h1 className="text-xl font-bold text-slate-800">Tableau de bord</h1>
             <span className={`px-3 py-1 rounded-full text-xs font-bold ${scenarioConfig.bg} text-white`}>
               Scenario: {scenarioConfig.label}
             </span>
           </div>
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-3 sm:gap-4">
             <ConnectionBadge isOnline={connected} isLoading={loading} />
             <div className="text-sm text-slate-500 font-mono">
               {data?.timestamp
@@ -221,7 +215,7 @@ export default function DashboardPage() {
         </header>
 
         {!connected && (
-          <div className="bg-red-50 border-b border-red-200 px-6 py-2 flex items-center gap-2 text-red-700 text-sm">
+          <div className="bg-red-50 border-b border-red-200 px-4 sm:px-6 py-2 flex flex-wrap items-center gap-2 text-red-700 text-sm">
             <AlertTriangle size={16} />
             <span className="font-semibold">CONNEXION SERVEUR PERDUE</span>
             {error && <span className="text-red-500">- {error}</span>}
@@ -229,22 +223,22 @@ export default function DashboardPage() {
         )}
 
         {data?.mode_degrade && (
-          <div className="bg-orange-50 border-b border-orange-200 px-6 py-2 flex items-center gap-2 text-orange-700 text-sm">
+          <div className="bg-orange-50 border-b border-orange-200 px-4 sm:px-6 py-2 flex items-center gap-2 text-orange-700 text-sm">
             <AlertTriangle size={16} />
             <span className="font-semibold">MODE DEGRADE GLOBAL ACTIF</span>
           </div>
         )}
 
-        <div className="flex-1 flex overflow-hidden">
-          <div className="flex-1 p-4 overflow-auto">
+        <div className="flex-1 flex flex-col 2xl:flex-row lg:overflow-hidden">
+          <div className="flex-1 p-3 sm:p-4 overflow-auto min-w-0">
             {activeView === "overview" ? (
-              <div className="h-full flex flex-col gap-4">
+              <div className="min-h-full flex flex-col gap-4">
                 <MapCotonou
                   dataC1={dataC1}
                   dataC2={dataC2}
                   onCarrefourClick={(c) => setActiveView(c.id === 1 ? "c1" : "c2")}
                 />
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 2xl:grid-cols-2 gap-4">
                   {renderCarrefourDetail(dataC1, 1)}
                   {renderCarrefourDetail(dataC2, 2)}
                 </div>
@@ -276,14 +270,14 @@ export default function DashboardPage() {
             )}
           </div>
 
-          <div className="w-80 bg-white border-l border-slate-200 p-4 overflow-y-auto space-y-4">
+          <div className="w-full 2xl:w-80 bg-white border-t 2xl:border-t-0 2xl:border-l border-slate-200 p-3 sm:p-4 2xl:overflow-y-auto space-y-4">
             <KpiPanel dataC1={dataC1} dataC2={dataC2} stats={stats} />
             <LogPanel logs={logs.slice(-20)} />
           </div>
         </div>
 
-        <div className="bg-white border-t border-slate-200 px-6 py-3 flex items-center justify-between">
-          <span className="text-sm text-slate-600">
+        <div className="bg-white border-t border-slate-200 px-4 sm:px-6 py-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <span className="text-sm text-slate-600 break-words">
             Changement de scenario disponible sur la telecommande serveur:{" "}
             <strong>{API_BASE_URL}/telecommande</strong>
           </span>

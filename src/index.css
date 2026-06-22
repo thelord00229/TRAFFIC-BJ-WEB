@@ -56,9 +56,18 @@
     @apply bg-slate-700 border-slate-600 text-slate-400;
   }
   
-  .ligne-trafic {
-    stroke-dasharray: 10;
-    animation: dash 20s linear infinite;
+  .ligne-trafic-glow {
+    filter: drop-shadow(0 0 10px rgb(29 78 216 / 0.9));
+  }
+
+  .ligne-trafic-core {
+    filter: drop-shadow(0 0 6px rgb(30 64 175 / 0.85));
+  }
+
+  .ligne-trafic-flow {
+    stroke-dashoffset: 0;
+    animation: dash 2.4s linear infinite;
+    filter: drop-shadow(0 0 6px rgb(255 255 255 / 0.95));
   }
   
   .marker-pulse {

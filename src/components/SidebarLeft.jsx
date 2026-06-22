@@ -1,7 +1,7 @@
 import React from "react";
-import { Ambulance, BarChart3, Bike, Bus, Car, Home, TrafficCone } from "lucide-react";
+import { BarChart3, Home, TrafficCone } from "lucide-react";
 
-export default function SidebarLeft({ activeView, onViewChange, stats }) {
+export default function SidebarLeft({ activeView, onViewChange }) {
   const menuItems = [
     { id: "overview", label: "Vue d'ensemble", icon: Home },
     { id: "c1", label: "Carrefour 1", icon: TrafficCone },
@@ -9,15 +9,8 @@ export default function SidebarLeft({ activeView, onViewChange, stats }) {
     { id: "stats", label: "Statistiques", icon: BarChart3 },
   ];
 
-  const vehicules = [
-    { type: "Vehicules", icon: Car, count: stats?.voitures ?? 0, color: "text-blue-500" },
-    { type: "Motos", icon: Bike, count: stats?.motos ?? 0, color: "text-orange-500" },
-    { type: "Bus", icon: Bus, count: stats?.bus ?? 0, color: "text-green-500" },
-    { type: "Urgences", icon: Ambulance, count: stats?.urgences ?? 0, color: "text-red-500" },
-  ];
-
   return (
-    <div className="w-64 bg-slate-900 text-white flex flex-col h-full">
+    <div className="w-full lg:w-64 bg-slate-900 text-white flex flex-col lg:h-full">
       <div className="p-4 border-b border-slate-700">
         <div className="flex items-center gap-2">
           <div className="w-8 h-8 bg-blue-500 rounded-lg flex items-center justify-center">
@@ -30,7 +23,7 @@ export default function SidebarLeft({ activeView, onViewChange, stats }) {
         </div>
       </div>
 
-      <nav className="flex-1 p-3 space-y-1">
+      <nav className="flex lg:flex-1 gap-2 overflow-x-auto p-3 lg:block lg:space-y-1">
         {menuItems.map((item) => {
           const Icon = item.icon;
           const isActive = activeView === item.id;
@@ -38,7 +31,7 @@ export default function SidebarLeft({ activeView, onViewChange, stats }) {
             <button
               key={item.id}
               onClick={() => onViewChange(item.id)}
-              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all ${
+              className={`flex shrink-0 items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all lg:w-full ${
                 isActive
                   ? "bg-blue-600 text-white shadow-lg shadow-blue-900/50"
                   : "text-slate-300 hover:bg-slate-800 hover:text-white"
@@ -51,27 +44,7 @@ export default function SidebarLeft({ activeView, onViewChange, stats }) {
         })}
       </nav>
 
-      <div className="p-4 border-t border-slate-700">
-        <h3 className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">
-          Donnees serveur
-        </h3>
-        <div className="space-y-2">
-          {vehicules.map((v) => {
-            const Icon = v.icon;
-            return (
-              <div key={v.type} className="flex items-center justify-between p-2 rounded-lg bg-slate-800/50">
-                <div className="flex items-center gap-2">
-                  <Icon size={16} className={v.color} />
-                  <span className="text-sm text-slate-300">{v.type}</span>
-                </div>
-                <span className="text-sm font-bold text-white">{v.count}</span>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-
-      <div className="p-3 border-t border-slate-700 text-center">
+      <div className="hidden lg:block p-3 border-t border-slate-700 text-center">
         <p className="text-xs text-slate-500">Tech Nova Challenge 2026</p>
       </div>
     </div>

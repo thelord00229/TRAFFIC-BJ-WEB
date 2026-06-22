@@ -32,8 +32,8 @@ export default function TrafficLight({
   const barWidth = Math.max(0, Math.min(100, densite));
 
   return (
-    <div className="flex flex-col items-center gap-2 p-3 bg-slate-50 rounded-lg border border-slate-200">
-      <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+    <div className="flex flex-col items-center gap-2 p-3 bg-slate-50 rounded-lg border border-slate-200 min-w-0">
+      <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider text-center">
         {directions[direction] || direction}
       </span>
 
@@ -43,7 +43,7 @@ export default function TrafficLight({
         {Math.max(0, Math.round(Number(tempsRestant ?? 0)))}s
       </div>
 
-      <div className="w-full mt-1">
+      <div className="w-full mt-1 min-w-0">
         <div className="flex justify-between text-xs text-slate-400 mb-1">
           <span>Densite</span>
           <span>{densite}</span>

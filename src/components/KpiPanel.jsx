@@ -50,23 +50,25 @@ export default function KpiPanel({ dataC1, dataC2, stats = {} }) {
         Indicateurs temps reel
       </h3>
 
-      {kpis.map((kpi) => {
-        const Icon = kpi.icon;
-        return (
-          <div key={kpi.label} className="traffic-card p-4">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs text-slate-500 font-medium">{kpi.label}</span>
-              <div className={`w-8 h-8 rounded-lg ${kpi.color} bg-opacity-10 flex items-center justify-center`}>
-                <Icon size={16} className={kpi.textColor} />
+      <div className="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-1 gap-3">
+        {kpis.map((kpi) => {
+          const Icon = kpi.icon;
+          return (
+            <div key={kpi.label} className="traffic-card p-4">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-xs text-slate-500 font-medium">{kpi.label}</span>
+                <div className={`w-8 h-8 rounded-lg ${kpi.color} bg-opacity-10 flex items-center justify-center`}>
+                  <Icon size={16} className={kpi.textColor} />
+                </div>
+              </div>
+              <div className="flex items-baseline gap-1">
+                <span className="text-2xl font-bold text-slate-800">{kpi.value}</span>
+                <span className="text-sm text-slate-400">{kpi.unit}</span>
               </div>
             </div>
-            <div className="flex items-baseline gap-1">
-              <span className="text-2xl font-bold text-slate-800">{kpi.value}</span>
-              <span className="text-sm text-slate-400">{kpi.unit}</span>
-            </div>
-          </div>
-        );
-      })}
+          );
+        })}
+      </div>
     </div>
   );
 }

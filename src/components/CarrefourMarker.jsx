@@ -10,23 +10,32 @@ import {
   getUrgenceLabel,
 } from "../utils/trafficLights.js";
 
-function createFeuIcon(etat) {
+function createFeuIcon(etat, isMvp) {
   const colors = {
-    VERT: "#16a34a",
-    ROUGE: "#dc2626",
-    JAUNE: "#f59e0b",
+    VERT: "#1d4ed8",
+    ROUGE: "#1e3a8a",
+    JAUNE: "#2563eb",
     ETEINT: "#64748b",
-    CLIGNOTE: "#f59e0b",
+    CLIGNOTE: "#2563eb",
   };
 
   const color = colors[etat] || colors.ETEINT;
+  const size = isMvp ? 46 : 34;
+  const center = size / 2;
+  const mainRadius = isMvp ? 16 : 11;
+  const innerRadius = isMvp ? 6 : 4;
+  const ringRadius = isMvp ? 21 : 15;
+  const pulseTo = isMvp ? 30 : 22;
+  const stroke = isMvp ? "#ffffff" : "#e2e8f0";
+  const badgeColor = isMvp ? color : "#64748b";
   const svg = `
-    <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40">
-      <circle cx="20" cy="20" r="18" fill="${color}" fill-opacity="1" stroke="white" stroke-width="2"/>
-      <circle cx="20" cy="20" r="8" fill="white"/>
-      <circle cx="20" cy="20" r="22" fill="none" stroke="${color}" stroke-width="2" opacity="0.5">
-        <animate attributeName="r" from="18" to="28" dur="1.5s" repeatCount="indefinite"/>
-        <animate attributeName="opacity" from="0.5" to="0" dur="1.5s" repeatCount="indefinite"/>
+    <svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
+      <circle cx="${center}" cy="${center}" r="${ringRadius}" fill="${badgeColor}" fill-opacity="${isMvp ? "0.16" : "0.12"}"/>
+      <circle cx="${center}" cy="${center}" r="${mainRadius}" fill="${badgeColor}" stroke="${stroke}" stroke-width="3"/>
+      <circle cx="${center}" cy="${center}" r="${innerRadius}" fill="white" fill-opacity="${isMvp ? "1" : "0.82"}"/>
+      <circle cx="${center}" cy="${center}" r="${ringRadius}" fill="none" stroke="${badgeColor}" stroke-width="2" opacity="${isMvp ? "0.55" : "0.28"}">
+        <animate attributeName="r" from="${ringRadius}" to="${pulseTo}" dur="${isMvp ? "1.5s" : "2.4s"}" repeatCount="indefinite"/>
+        <animate attributeName="opacity" from="${isMvp ? "0.55" : "0.28"}" to="0" dur="${isMvp ? "1.5s" : "2.4s"}" repeatCount="indefinite"/>
       </circle>
     </svg>
   `;
@@ -34,14 +43,15 @@ function createFeuIcon(etat) {
   return L.divIcon({
     html: svg,
     className: "custom-marker",
-    iconSize: [40, 40],
-    iconAnchor: [20, 20],
-    popupAnchor: [0, -20],
+    iconSize: [size, size],
+    iconAnchor: [center, center],
+    popupAnchor: [0, -center],
   });
 }
 
 export default function CarrefourMarker({ carrefour, data, onClick }) {
-  const { nom, lat, lng } = carrefour;
+  const { nom, lat, lng, statut } = carrefour;
+  const isMvp = statut === "mvp";
   const etat = data ? getMarkerPhase(data) : "ETEINT";
   const urgenceLabel = getUrgenceLabel(data);
   const totalVehicules = Object.values(data?.voies || {}).reduce(
@@ -53,15 +63,17 @@ export default function CarrefourMarker({ carrefour, data, onClick }) {
     <>
       <Marker
         position={[lat, lng]}
-        icon={createFeuIcon(etat)}
-        eventHandlers={{ click: () => onClick?.(carrefour) }}
+        icon={createFeuIcon(etat, isMvp)}
+        eventHandlers={onClick ? { click: () => onClick(carrefour) } : undefined}
       >
         <Popup className="custom-popup">
           <div className="p-4 min-w-[280px]">
             <div className="flex items-center justify-between mb-3">
               <h3 className="font-bold text-lg text-slate-800">{nom}</h3>
-              <span className="px-2 py-1 rounded-full text-xs font-bold bg-green-100 text-green-700">
-                Serveur
+              <span className={`px-2 py-1 rounded-full text-xs font-bold ${
+                isMvp ? "bg-green-100 text-green-700" : "bg-slate-100 text-slate-600"
+              }`}>
+                {isMvp ? "MVP pilote" : "Cartographie"}
               </span>
             </div>
 
@@ -101,22 +113,20 @@ export default function CarrefourMarker({ carrefour, data, onClick }) {
                   </div>
                 </div>
               </div>
-            ) : (
-              <p className="text-sm text-slate-400 italic">Donnees serveur indisponibles</p>
-            )}
+            ) : null}
           </div>
         </Popup>
       </Marker>
 
-      {etat === "VERT" && (
+      {isMvp && (
         <CircleMarker
           center={[lat, lng]}
-          radius={30}
+          radius={22}
           pathOptions={{
-            fillColor: "#16a34a",
-            fillOpacity: 0.1,
-            color: "#16a34a",
-            weight: 1,
+            fillColor: "#1d4ed8",
+            fillOpacity: 0.08,
+            color: "#1d4ed8",
+            weight: 2,
             opacity: 0.3,
           }}
         />
