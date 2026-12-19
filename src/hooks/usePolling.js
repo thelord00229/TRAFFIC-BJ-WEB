@@ -69,12 +69,18 @@ export function usePolling(endpoint, interval = 1500, options = {}) {
  * Hook pour envoyer une requête POST
  */
 export async function postData(endpoint, body) {
+  let token = localStorage.getItem('traffiq_token');
+  if (!token) {
+    token = window.prompt('Jeton TRAFFIQ (affiché au démarrage du serveur) :') || '';
+    localStorage.setItem('traffiq_token', token);
+  }
   const response = await fetch(`${API_BASE}${endpoint}`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
     body: JSON.stringify(body),
   });
 
+  if (response.status === 401) localStorage.removeItem('traffiq_token');
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   return await response.json();
 }
