@@ -4,9 +4,10 @@ import "leaflet/dist/leaflet.css";
 import { CARREFOURS, COTONOU_BOUNDS, OVERPASS_API_URL } from "../config.js";
 import CarrefourMarker from "./CarrefourMarker.jsx";
 
+// Cadrage serré sur les deux carrefours pilotes (~450 m d'écart) ; la ville entière les superposait.
 const MAP_BOUNDS = [
-  [COTONOU_BOUNDS.south, COTONOU_BOUNDS.west],
-  [COTONOU_BOUNDS.north, COTONOU_BOUNDS.east],
+  [Math.min(CARREFOURS.c1.lat, CARREFOURS.c2.lat), Math.min(CARREFOURS.c1.lng, CARREFOURS.c2.lng)],
+  [Math.max(CARREFOURS.c1.lat, CARREFOURS.c2.lat), Math.max(CARREFOURS.c1.lng, CARREFOURS.c2.lng)],
 ];
 
 const PILOT_CARREFOURS = [
@@ -185,17 +186,18 @@ export default function MapCotonou({ dataC1, dataC2, onCarrefourClick }) {
   }));
 
   return (
-    <div className="relative w-full min-h-[420px] h-[62vh] lg:min-h-[520px] xl:h-[calc(100vh-15rem)] rounded-xl overflow-hidden shadow-lg border border-slate-200">
+    <div className="map-dark relative h-[420px] w-full overflow-hidden rounded-2xl border border-white/[0.07] xl:h-full xl:min-h-[420px]">
       <MapContainer
         bounds={MAP_BOUNDS}
-        boundsOptions={{ padding: [48, 48], maxZoom: 15 }}
+        boundsOptions={{ padding: [90, 90], maxZoom: 17 }}
         scrollWheelZoom={true}
         className="w-full h-full"
-        style={{ background: "#e2e8f0" }}
+        style={{ background: "#0b1220" }}
       >
         <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
-          url="https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png"
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+          url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+          maxZoom={19}
         />
 
         {corridor.length > 0 && (
@@ -262,8 +264,8 @@ export default function MapCotonou({ dataC1, dataC2, onCarrefourClick }) {
         ))}
       </MapContainer>
 
-      <div className="absolute bottom-3 left-3 right-3 max-w-[220px] bg-white/90 backdrop-blur-sm rounded-lg p-3 shadow-lg border border-slate-200 text-xs space-y-2 z-[1000] sm:bottom-4 sm:left-4 sm:right-auto">
-        <div className="font-bold text-slate-700 mb-1">Legende</div>
+      <div className="absolute bottom-3 left-3 right-3 max-w-[220px] bg-[#080d19]/90 text-slate-300 backdrop-blur-sm rounded-lg p-3 shadow-lg border border-white/10 text-xs space-y-2 z-[1000] sm:bottom-4 sm:left-4 sm:right-auto">
+        <div className="font-bold text-slate-200 mb-1">Legende</div>
         <div className="flex items-center gap-2">
           <span className="w-3 h-3 rounded-full bg-cyan-400 shadow-[0_0_12px_#38bdf8]"></span>
           <span>Corridor supervise</span>

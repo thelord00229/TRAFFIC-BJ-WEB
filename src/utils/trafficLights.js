@@ -64,26 +64,26 @@ export function getPhaseColorHex(phase) {
 export function getPhaseTextClass(phase) {
   switch (normalizePhase(phase)) {
     case "VERT":
-      return "text-green-600";
+      return "text-emerald-400";
     case "JAUNE":
-      return "text-yellow-600";
+      return "text-amber-400";
     case "ROUGE":
-      return "text-red-600";
+      return "text-red-400";
     default:
-      return "text-slate-400";
+      return "text-slate-500";
   }
 }
 
 export function getPhaseBadgeClass(phase) {
   switch (normalizePhase(phase)) {
     case "VERT":
-      return "bg-green-100 text-green-700";
+      return "bg-emerald-500/15 text-emerald-300";
     case "JAUNE":
-      return "bg-yellow-100 text-yellow-700";
+      return "bg-amber-500/15 text-amber-300";
     case "ROUGE":
-      return "bg-red-100 text-red-700";
+      return "bg-red-500/15 text-red-300";
     default:
-      return "bg-slate-100 text-slate-600";
+      return "bg-slate-500/15 text-slate-300";
   }
 }
 
@@ -99,4 +99,20 @@ export function getMarkerPhase(carrefour) {
 export function getUrgenceLabel(carrefour) {
   if (!carrefour?.urgence) return null;
   return `URGENCE ${carrefour.urgence_direction || ""}`.trim();
+}
+
+export const DENSITE_MAX = 15;
+
+/** Nombre de véhicules présents (somme des voies) et niveau de saturation. */
+export function sumDensite(...carrefours) {
+  return carrefours.reduce(
+    (total, c) => total + DIRECTIONS.reduce((s, d) => s + Number(c?.voies?.[d]?.densite ?? 0), 0),
+    0,
+  );
+}
+
+export function getDensiteLevel(densite) {
+  if (densite >= 9) return { label: "Saturé", color: "#f87171" };
+  if (densite >= 5) return { label: "Chargé", color: "#fbbf24" };
+  return { label: "Fluide", color: "#34d399" };
 }

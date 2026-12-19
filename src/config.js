@@ -12,32 +12,13 @@ export const VIDEO_STREAM_URL = (carrefourId, direction) =>
   `${API_BASE_URL}/video/stream/${carrefourId}/${direction}`;
 
 export const POLL_INTERVAL = 1000;
+export const API_ORIGIN = API_BASE_URL;
 
 export const MODE_COLORS = {
-  matin: {
-    label: "Matin",
-    bg: "bg-blue-600",
-    text: "text-blue-600",
-    border: "ring-blue-500",
-  },
-  pointe: {
-    label: "Heure de pointe",
-    bg: "bg-orange-600",
-    text: "text-orange-600",
-    border: "ring-orange-500",
-  },
-  nuit: {
-    label: "Nuit",
-    bg: "bg-indigo-600",
-    text: "text-indigo-600",
-    border: "ring-indigo-500",
-  },
-  urgence: {
-    label: "Urgence",
-    bg: "bg-red-600",
-    text: "text-red-600",
-    border: "ring-red-500",
-  },
+  matin: { label: "Matin", short: "MAT", accent: "#38bdf8", desc: "Circulation fluide" },
+  pointe: { label: "Heure de pointe", short: "PTE", accent: "#fb923c", desc: "Forte densité" },
+  nuit: { label: "Nuit", short: "NUI", accent: "#a78bfa", desc: "Trafic réduit" },
+  urgence: { label: "Urgence", short: "URG", accent: "#f87171", desc: "Véhicule prioritaire" },
 };
 
 export const CARREFOURS = {

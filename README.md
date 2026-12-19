@@ -22,6 +22,11 @@ npm.cmd install
 npm.cmd run dev
 ```
 
+## Commandes et jeton
+
+Le dashboard et `/mobile` pilotent le serveur (scénario, urgence, mode dégradé). Ces commandes exigent
+le jeton `TRAFFIQ_API_TOKEN` du serveur : il est demandé une fois, puis gardé dans le navigateur.
+
 ## Configuration API
 
 Le front lit l'URL du serveur Flask depuis:
