@@ -1,5 +1,5 @@
 import React from "react";
-import { AlertTriangle, Siren } from "lucide-react";
+import { AlertTriangle, ScanEye, Siren } from "lucide-react";
 import {
   DENSITE_MAX, DIRECTIONS, formatSeconds, getDensiteLevel, getDirectionalLight, getUrgenceLabel,
 } from "../utils/trafficLights.js";
@@ -34,7 +34,7 @@ function Housing({ dir, phase }) {
   );
 }
 
-export default function IntersectionCard({ carrefour, num, onUrgence, disabled }) {
+export default function IntersectionCard({ carrefour, num, onUrgence, disabled, detection }) {
   if (!carrefour) {
     return (
       <div className="card flex h-72 items-center justify-center gap-2 text-slate-500">
@@ -45,6 +45,9 @@ export default function IntersectionCard({ carrefour, num, onUrgence, disabled }
   const lights = Object.fromEntries(DIRECTIONS.map((d) => [d, getDirectionalLight(carrefour, d)]));
   const urgence = getUrgenceLabel(carrefour);
   const active = carrefour.axe_actif;
+  const scan = Object.entries(detection?.voies ?? {}).find(
+    ([key, v]) => key.startsWith(`C${num}_`) && (v.statut === "analyse" || (v.statut === "confirme" && carrefour.urgence)),
+  );
 
   return (
     <div className={`card p-5 ${carrefour.urgence ? "border-red-500/40 shadow-[0_0_40px_-12px_rgba(239,68,68,0.6)]" : ""}`}>
@@ -55,6 +58,15 @@ export default function IntersectionCard({ carrefour, num, onUrgence, disabled }
           {carrefour.mode_degrade && <span className="flex items-center gap-1 rounded-full bg-amber-500/15 px-2.5 py-1 text-xs font-bold text-amber-300"><AlertTriangle size={12} /> Dégradé</span>}
         </div>
       </div>
+
+      {scan && (
+        <div className={`mb-2 flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-medium ${scan[1].statut === "confirme" ? "border-red-400/30 bg-red-500/10 text-red-200" : "border-sky-400/30 bg-sky-500/10 text-sky-200"}`}>
+          <ScanEye size={14} className={scan[1].statut === "analyse" ? "animate-pulse" : ""} />
+          {scan[1].statut === "confirme"
+            ? `Véhicule d'urgence détecté sur ${scan[0].replace("_", "-")} (confiance ${scan[1].conf})`
+            : `Analyse caméra ${scan[0].replace("_", "-")}… confiance ${scan[1].conf}`}
+        </div>
+      )}
 
       <svg viewBox="0 0 300 300" className="mx-auto w-full max-w-[340px]" role="img" aria-label={`Carrefour ${num}`}>
         <rect x="112" y="0" width="76" height="300" fill="#111a2c" />

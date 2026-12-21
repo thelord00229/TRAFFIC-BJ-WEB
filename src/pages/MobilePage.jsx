@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { AlertTriangle, CheckCircle2, ShieldAlert, Siren, TrafficCone, WifiOff } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ScanEye, ShieldAlert, Siren, TrafficCone, WifiOff } from "lucide-react";
 import { MODE_COLORS } from "../config.js";
 import { useTrafficData } from "../hooks/useTrafficData.js";
 import ConnectionBadge from "../components/ConnectionBadge.jsx";
@@ -9,8 +9,13 @@ const SCENARIOS = ["matin", "pointe", "nuit", "urgence"];
 const NAMES = { N: "Nord", S: "Sud", E: "Est", O: "Ouest" };
 
 export default function MobilePage() {
-  const { data, connected, loading, busy, notice, triggerUrgence, changeScenario, setDegrade } = useTrafficData();
+  const { data, connected, loading, busy, notice, triggerUrgence, forcerUrgence, changeScenario, setDegrade } = useTrafficData();
   const [carrefour, setCarrefour] = useState(1);
+  const [forcer, setForcer] = useState(false);
+  const det = data?.detection_urgence;
+  const last = Object.entries(det?.voies ?? {}).sort((a, b) => b[1].debut - a[1].debut)[0];
+  const recent = last && Date.now() / 1000 - last[1].debut < 40 ? last : null;
+  const lancer = (d) => (forcer || det?.erreur ? forcerUrgence : triggerUrgence)(carrefour, d);
   const scenario = data?.scenario ?? "matin";
   const degrade = Boolean(data?.mode_degrade);
   const off = !connected || busy;
@@ -58,13 +63,30 @@ export default function MobilePage() {
                   <button key={c} onClick={() => setCarrefour(c)} className={`btn ${carrefour === c ? "!border-sky-400/50 !bg-sky-400/15 !text-sky-200" : ""}`}>Carrefour {c}</button>
                 ))}
               </div>
+              <p className="text-xs leading-relaxed text-slate-500">
+                Choisis la voie : un extrait de véhicule d'urgence y est injecté, le serveur le détecte puis adapte les feux.
+              </p>
               <div className="grid grid-cols-2 gap-2">
                 {DIRECTIONS.map((d) => (
-                  <button key={d} disabled={off} onClick={() => triggerUrgence(carrefour, d)} className="btn btn-danger !py-4 text-base font-bold">
+                  <button key={d} disabled={off} onClick={() => lancer(d)} className="btn btn-danger !py-4 text-base font-bold">
                     <Siren size={18} /> {NAMES[d]}
                   </button>
                 ))}
               </div>
+              <label className="flex items-center gap-2 text-xs text-slate-400">
+                <input type="checkbox" checked={forcer || Boolean(det?.erreur)} disabled={Boolean(det?.erreur)} onChange={(e) => setForcer(e.target.checked)} />
+                Forcer sans détection (comme le bouton physique)
+              </label>
+              {det && !det.pret && !det.erreur && <p className="text-xs text-amber-300">Détecteur en cours de chargement…</p>}
+              {det?.erreur && <p className="text-xs text-amber-300">Détecteur indisponible : urgence directe uniquement.</p>}
+              {recent && (
+                <div className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-medium ${recent[1].statut === "confirme" ? "border-red-400/30 bg-red-500/10 text-red-200" : recent[1].statut === "analyse" ? "border-sky-400/30 bg-sky-500/10 text-sky-200" : "border-white/10 text-slate-400"}`}>
+                  <ScanEye size={14} className={recent[1].statut === "analyse" ? "animate-pulse" : ""} />
+                  {recent[1].statut === "analyse" && `Analyse de ${recent[0].replace("_", "-")}… confiance ${recent[1].conf}`}
+                  {recent[1].statut === "confirme" && `Véhicule d'urgence détecté sur ${recent[0].replace("_", "-")} (${recent[1].conf}) — feux adaptés`}
+                  {recent[1].statut === "non_detecte" && `Aucun véhicule d'urgence confirmé sur ${recent[0].replace("_", "-")}`}
+                </div>
+              )}
             </div>
           </section>
 

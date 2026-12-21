@@ -31,6 +31,16 @@ export default function DashboardPage() {
     const t = new Date().toLocaleTimeString("fr-FR");
     if (error) out.push({ timestamp: t, message: `Connexion serveur perdue : ${error}`, type: "alerte", carrefour: 0 });
     if (data) out.push({ timestamp: t, message: `Scénario « ${scenario} »${degrade ? " · mode dégradé global" : ""}`, type: "system", carrefour: 0 });
+    Object.entries(data?.detection_urgence?.voies ?? {}).forEach(([key, v]) => {
+      if (v.statut === "confirme" || v.statut === "non_detecte") {
+        out.push({
+          timestamp: new Date((v.fin ?? v.confirme_a ?? v.debut) * 1000).toLocaleTimeString("fr-FR"),
+          message: v.statut === "confirme" ? `Véhicule d'urgence détecté sur ${key.replace("_", "-")} (conf ${v.conf})` : `Aucun véhicule d'urgence confirmé sur ${key.replace("_", "-")}`,
+          type: v.statut === "confirme" ? "urgence" : "info",
+          carrefour: Number(key[1]),
+        });
+      }
+    });
     [dataC1, dataC2].filter(Boolean).forEach((c) => {
       const lights = DIRECTIONS.map((d) => {
         const f = getDirectionalLight(c, d);
@@ -41,7 +51,7 @@ export default function DashboardPage() {
     return out;
   }, [data, dataC1, dataC2, error, scenario, degrade]);
 
-  const card = (c, n) => (loading && !c ? <div className="card h-72 animate-pulse" /> : <IntersectionCard carrefour={c} num={n} onUrgence={triggerUrgence} disabled={cannot} />);
+  const card = (c, n) => (loading && !c ? <div className="card h-72 animate-pulse" /> : <IntersectionCard carrefour={c} num={n} onUrgence={triggerUrgence} disabled={cannot} detection={data?.detection_urgence} />);
 
   return (
     <div className="flex min-h-screen flex-col bg-[#060a13] lg:h-screen lg:flex-row lg:overflow-hidden">

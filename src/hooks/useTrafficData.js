@@ -70,9 +70,16 @@ export function useTrafficData() {
     [flash, refetch],
   );
 
+  // Urgence « vision » : un extrait est injecté sur la voie, le serveur le détecte puis adapte les feux.
   const triggerUrgence = useCallback(
     (carrefourId, direction) =>
-      run("/api/urgence", { carrefour_id: Number(carrefourId), direction }, `Urgence C${carrefourId}-${direction} déclenchée`),
+      run("/api/urgence/simuler", { carrefour_id: Number(carrefourId), direction }, `Véhicule d'urgence injecté sur C${carrefourId}-${direction}`),
+    [run],
+  );
+  // Urgence directe (comme le bouton physique de l'ESP32), sans passer par la détection.
+  const forcerUrgence = useCallback(
+    (carrefourId, direction) =>
+      run("/api/urgence", { carrefour_id: Number(carrefourId), direction }, `Urgence forcée C${carrefourId}-${direction}`),
     [run],
   );
   const changeScenario = useCallback(
@@ -95,5 +102,5 @@ export function useTrafficData() {
     };
   }, [refetch]);
 
-  return { data, loading, error, connected, busy, notice, refetch, triggerUrgence, changeScenario, setDegrade };
+  return { data, loading, error, connected, busy, notice, refetch, triggerUrgence, forcerUrgence, changeScenario, setDegrade };
 }
